@@ -11,6 +11,8 @@ Source0:        %{name}-%{version}.tar.gz
 %bcond_without  productid_libdnf5_plugin
 %bcond_without  rhsm_libdnf5_plugin
 
+Requires:       rhc-server
+
 %if %{with clang}
 BuildRequires:  clang
 %else
