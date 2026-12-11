@@ -10,6 +10,7 @@ Source0:        %{name}-%{version}.tar.gz
 %bcond_without  tests
 %bcond_without  productid_libdnf5_plugin
 %bcond_without  rhsm_libdnf5_plugin
+%bcond_without  upload_profile_dnf5_plugin
 
 %if %{with clang}
 BuildRequires:  clang
@@ -19,11 +20,19 @@ BuildRequires:  gcc-c++ >= 10.1
 BuildRequires:  cmake >= 3.21
 BuildRequires:  pkgconfig(libcrypto)
 BuildRequires:  pkgconfig(libdnf5)
+# Following packages are required for all dnf5 plugins
+%if %{with upload_profile_dnf5_plugin}
+BuildRequires:  dnf5-devel
+BuildRequires:  pkgconfig(libdnf5-cli)
+%endif
 BuildRequires:  pkgconfig(jsoncpp)
+# libvarlink is require only by the rhsm and upload_profile plugin
+%if %{with rhsm_libdnf5_plugin} || %{with upload_profile_dnf5_plugin}
+BuildRequires:  pkgconfig(libvarlink)
+%endif
 # libvarlink and uuid are only needed by the rhsm plugin
 %if %{with rhsm_libdnf5_plugin}
 BuildRequires:  pkgconfig(uuid)
-BuildRequires:  pkgconfig(libvarlink)
 %endif
 %if %{with tests}
 BuildRequires:  pkgconfig(gtest)
@@ -56,10 +65,17 @@ install -Dpm 0644 LICENSE %{buildroot}%{_licensedir}/%{name}/LICENSE
 
 %files
 %license %{_licensedir}/%{name}/LICENSE
+
+# productid plugin
 %{_libdir}/libdnf5/plugins/productid.*
 %config(noreplace) %{_sysconfdir}/dnf/libdnf5-plugins/productid.conf
+
+# rhsm plugin
 %{_libdir}/libdnf5/plugins/rhsm.*
 %config(noreplace) %{_sysconfdir}/dnf/libdnf5-plugins/rhsm.conf
+
+# upload-profile plugin
+%{_libdir}/dnf5/plugins/upload_profile.*
 
 %changelog
 %autochangelog
