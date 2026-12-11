@@ -10,6 +10,7 @@ Source0:        %{name}-%{version}.tar.gz
 %bcond_without  tests
 %bcond_without  productid_libdnf5_plugin
 %bcond_without  rhsm_libdnf5_plugin
+%bcond_without  upload_profile_dnf5_plugin
 
 %if %{with clang}
 BuildRequires:  clang
@@ -19,11 +20,19 @@ BuildRequires:  gcc-c++ >= 10.1
 BuildRequires:  cmake >= 3.21
 BuildRequires:  pkgconfig(libcrypto)
 BuildRequires:  pkgconfig(libdnf5)
+# Following packages are required for all dnf5 plugins
+%if %{with upload_profile_dnf5_plugin}
+BuildRequires:  dnf5-devel
+BuildRequires:  pkgconfig(libdnf5-cli)
+%endif
 BuildRequires:  pkgconfig(jsoncpp)
-# libvarlink and uuid are only needed by the rhsm plugin
-%if %{with rhsm_libdnf5_plugin}
-BuildRequires:  pkgconfig(uuid)
+# libvarlink is require only by the rhsm and upload_profile plugin
+%if %{with rhsm_libdnf5_plugin} || %{with upload_profile_dnf5_plugin}
 BuildRequires:  pkgconfig(libvarlink)
+%endif
+# uuid is needed by rhsm and upload-profile plugins
+%if %{with rhsm_libdnf5_plugin} || %{with upload_profile_dnf5_plugin}
+BuildRequires:  pkgconfig(uuid)
 %endif
 %if %{with tests}
 BuildRequires:  pkgconfig(gtest)
@@ -42,7 +51,8 @@ rhsm and product-id plugins.
     -DWITH_TESTS=%{?with_tests:ON}%{!?with_tests:OFF} \
     \
     -DWITH_PLUGIN_PRODUCTID=%{?with_productid_libdnf5_plugin:ON}%{!?with_productid_libdnf5_plugin:OFF} \
-    -DWITH_PLUGIN_RHSM=%{?with_rhsm_libdnf5_plugin:ON}%{!?with_rhsm_libdnf5_plugin:OFF}
+    -DWITH_PLUGIN_RHSM=%{?with_rhsm_libdnf5_plugin:ON}%{!?with_rhsm_libdnf5_plugin:OFF} \
+    -DWITH_PLUGIN_UPLOAD_PROFILE=%{?with_upload_profile_dnf5_plugin:ON}%{!?with_upload_profile_dnf5_plugin:OFF}
 %cmake_build
 
 %install
@@ -56,10 +66,20 @@ install -Dpm 0644 LICENSE %{buildroot}%{_licensedir}/%{name}/LICENSE
 
 %files
 %license %{_licensedir}/%{name}/LICENSE
+
+# productid plugin
 %{_libdir}/libdnf5/plugins/productid.*
 %config(noreplace) %{_sysconfdir}/dnf/libdnf5-plugins/productid.conf
+
+# rhsm plugin
 %{_libdir}/libdnf5/plugins/rhsm.*
 %config(noreplace) %{_sysconfdir}/dnf/libdnf5-plugins/rhsm.conf
+
+# upload-profile plugin
+%if %{with upload_profile_dnf5_plugin}
+%{_libdir}/dnf5/plugins/upload_profile.*
+%{_datadir}/dnf5/aliases.d/upload-profile-alias.conf
+%endif
 
 %changelog
 %autochangelog
