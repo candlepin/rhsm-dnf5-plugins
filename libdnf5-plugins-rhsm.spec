@@ -10,6 +10,7 @@ Source0:        %{name}-%{version}.tar.gz
 %bcond_without  tests
 %bcond_without  productid_libdnf5_plugin
 %bcond_without  rhsm_libdnf5_plugin
+%bcond_without  upload_profile_dnf5_plugin
 
 %if %{with clang}
 BuildRequires:  clang
@@ -19,6 +20,9 @@ BuildRequires:  gcc-c++ >= 10.1
 BuildRequires:  cmake >= 3.21
 BuildRequires:  pkgconfig(libcrypto)
 BuildRequires:  pkgconfig(libdnf5)
+%if %{with upload_profile_dnf5_plugin}
+BuildRequires:  pkgconfig(libdnf5-cli)
+%endif
 BuildRequires:  pkgconfig(jsoncpp)
 # libvarlink and uuid are only needed by the rhsm plugin
 %if %{with rhsm_libdnf5_plugin}
