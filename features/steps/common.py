@@ -1,4 +1,5 @@
 import os
+import signal
 import subprocess
 import time
 
@@ -6,7 +7,9 @@ from steps.constants import VARLINK_SOCKET
 
 RHC_SERVER_BIN = "/usr/libexec/rhc/rhc-server"
 RHC_SERVER_LOG_FILE = "/var/log/rhc/rhc-server.log"
+RHC_SERVER_PID_FILE = "/run/rhc/rhc-server.pid"
 RHC_SERVER_SOCKET_TIMEOUT_SECONDS = 10.0
+RHC_SERVER_STOP_TIMEOUT_SECONDS = 10.0
 
 
 def run(cmd, shell=True, cwd=None):
@@ -68,12 +71,51 @@ def run_in_context(context, cmd, can_fail=False, expected_exit_code=None, **run_
         )
 
 
-def rhc_daemon_running():
+def _rhc_server_pid():
     """
-    Return True when the rhc daemon (rhc-server) process is running.
+    Return the PID of the running rhc daemon (rhc-server), or None when the
+    daemon does not track its PID (e.g. a test fake) or the PID file cannot
+    be read.
     """
-    exitcode, _, _ = run("pgrep -x rhc-server")
-    return exitcode == 0
+    try:
+        with open(RHC_SERVER_PID_FILE, "r") as pid_file:
+            return int(pid_file.read().strip())
+    except (OSError, ValueError):
+        return None
+
+
+def _rhc_daemon_alive(pid):
+    """
+    Return True when a process with the given PID is running.
+    """
+    if pid is None:
+        return False
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        # The process exists, but it belongs to another user. Treat it as
+        # running, so it is not signaled with SIGKILL below.
+        return True
+    return True
+
+
+def _terminate_rhc_daemon(pid):
+    """
+    Terminate the rhc daemon and wait until it exits. Sends SIGKILL when the
+    daemon does not exit after SIGTERM within the timeout.
+    """
+    for stop_signal in (signal.SIGTERM, signal.SIGKILL):
+        try:
+            os.kill(pid, stop_signal)
+        except OSError:
+            return
+        deadline = time.monotonic() + RHC_SERVER_STOP_TIMEOUT_SECONDS
+        while time.monotonic() < deadline:
+            if not _rhc_daemon_alive(pid):
+                return
+            time.sleep(0.1)
 
 
 def start_rhc_daemon():
@@ -85,6 +127,11 @@ def start_rhc_daemon():
     """
     if os.path.exists(VARLINK_SOCKET):
         return
+
+    # A daemon instance without its socket (e.g. one that still holds the
+    # PID lock after its socket was removed) would make a new instance exit
+    # at startup without ever creating the socket. Stop it first.
+    stop_rhc_daemon()
 
     os.makedirs(os.path.dirname(RHC_SERVER_LOG_FILE), exist_ok=True)
     with open(RHC_SERVER_LOG_FILE, "a") as log_file:
@@ -111,9 +158,15 @@ def start_rhc_daemon():
 
 def stop_rhc_daemon():
     """
-    Stop the rhc daemon (rhc-server) and remove its stale socket, so that
-    plugins cannot connect to it anymore.
+    Stop the rhc daemon (rhc-server) and remove its stale socket and PID
+    file, so that plugins cannot connect to it anymore.
     """
-    run("pkill -x rhc-server")
-    if os.path.exists(VARLINK_SOCKET):
-        os.remove(VARLINK_SOCKET)
+    pid = _rhc_server_pid()
+    if _rhc_daemon_alive(pid):
+        _terminate_rhc_daemon(pid)
+
+    # Remove files left behind by the daemon (a fake test daemon does not
+    # create the PID file at all).
+    for path in (VARLINK_SOCKET, RHC_SERVER_PID_FILE):
+        if os.path.exists(path):
+            os.remove(path)
