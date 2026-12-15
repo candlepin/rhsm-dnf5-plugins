@@ -1,6 +1,7 @@
 #include "release_utils.hpp"
 
 #include <algorithm>
+#include <cctype>
 #include <cerrno>
 #include <chrono>
 #include <cstdint>
@@ -166,7 +167,28 @@ std::optional<std::string> get_current_release() {
         throw std::runtime_error(reply.error);
     }
 
-    return reply.release;
+    return normalize_release(std::move(reply.release));
+}
+
+std::optional<std::string> normalize_release(std::optional<std::string> release) {
+    if (!release.has_value()) {
+        return std::nullopt;
+    }
+
+    std::string value = *release;
+
+    // Strip surrounding whitespace. The rhc daemon returns the raw content of
+    // the releasever file, which conventionally ends with a newline.
+    const auto is_space = [](unsigned char c) { return std::isspace(c) != 0; };
+    value.erase(
+            std::find_if_not(value.rbegin(), value.rend(), is_space).base(), value.end());
+    value.erase(
+            value.begin(), std::find_if_not(value.begin(), value.end(), is_space));
+
+    if (value.empty()) {
+        return std::nullopt;
+    }
+    return value;
 }
 
 std::string json_escape(const std::string &value) {

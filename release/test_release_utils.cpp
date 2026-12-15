@@ -67,6 +67,28 @@ TEST(JsonEscapeTest, KeepsNonAsciiBytesVerbatim) {
     EXPECT_EQ(json_escape("héllo"), "héllo");
 }
 
+// The rhc daemon returns the raw content of the releasever file, which
+// conventionally ends with a newline. Surrounding whitespace must be
+// stripped, and a value that is empty afterwards means "not set".
+TEST(NormalizeReleaseTest, StripsSurroundingWhitespace) {
+    EXPECT_EQ(normalize_release(std::optional<std::string>("9.4\n")), std::optional<std::string>("9.4"));
+    EXPECT_EQ(normalize_release(std::optional<std::string>("  9.4  ")), std::optional<std::string>("9.4"));
+    EXPECT_EQ(normalize_release(std::optional<std::string>("\n\t9.4\r\n")), std::optional<std::string>("9.4"));
+}
+
+TEST(NormalizeReleaseTest, KeepsPlainValue) {
+    EXPECT_EQ(normalize_release(std::optional<std::string>("9.4")), std::optional<std::string>("9.4"));
+    EXPECT_EQ(normalize_release(std::optional<std::string>("10")), std::optional<std::string>("10"));
+}
+
+TEST(NormalizeReleaseTest, EmptyValueMeansNotSet) {
+    EXPECT_EQ(normalize_release(std::optional<std::string>("")), std::nullopt);
+    EXPECT_EQ(normalize_release(std::optional<std::string>("\n")), std::nullopt);
+    EXPECT_EQ(normalize_release(std::optional<std::string>("  \t\n")), std::nullopt);
+    EXPECT_EQ(normalize_release(std::nullopt), std::nullopt);
+    EXPECT_EQ(normalize_release(std::optional<std::string>()), std::nullopt);
+}
+
 }  // namespace
 
 int main(int argc, char ** argv) {

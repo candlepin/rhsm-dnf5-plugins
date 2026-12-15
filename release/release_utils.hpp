@@ -19,6 +19,12 @@ constexpr int TOTAL_WAIT_TIMEOUT_MS = 30000;
 // fails to answer, or answers with an error.
 std::optional<std::string> get_current_release();
 
+// Normalize a release string received from the rhc daemon: surrounding
+// whitespace (including the trailing newline stored in the releasever file)
+// is stripped, and a value that is empty afterwards means that no release
+// is set.
+std::optional<std::string> normalize_release(std::optional<std::string> release);
+
 // Escape a string so that it can be safely embedded in a JSON document.
 std::string json_escape(const std::string &value);
 
