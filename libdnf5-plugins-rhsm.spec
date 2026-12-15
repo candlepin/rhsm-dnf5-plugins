@@ -42,7 +42,8 @@ rhsm and product-id plugins.
     -DWITH_TESTS=%{?with_tests:ON}%{!?with_tests:OFF} \
     \
     -DWITH_PLUGIN_PRODUCTID=%{?with_productid_libdnf5_plugin:ON}%{!?with_productid_libdnf5_plugin:OFF} \
-    -DWITH_PLUGIN_RHSM=%{?with_rhsm_libdnf5_plugin:ON}%{!?with_rhsm_libdnf5_plugin:OFF}
+    -DWITH_PLUGIN_RHSM=%{?with_rhsm_libdnf5_plugin:ON}%{!?with_rhsm_libdnf5_plugin:OFF} \
+    -DWITH_PLUGIN_RELEASE=ON
 %cmake_build
 
 %install
@@ -60,6 +61,7 @@ install -Dpm 0644 LICENSE %{buildroot}%{_licensedir}/%{name}/LICENSE
 %config(noreplace) %{_sysconfdir}/dnf/libdnf5-plugins/productid.conf
 %{_libdir}/libdnf5/plugins/rhsm.*
 %config(noreplace) %{_sysconfdir}/dnf/libdnf5-plugins/rhsm.conf
+%{_libdir}/dnf5/plugins/release_cmd_plugin.so
 
 %changelog
 %autochangelog

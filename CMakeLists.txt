@@ -7,6 +7,7 @@ message("Building ${PROJECT_NAME} version ${PROJECT_VERSION}")
 
 option(WITH_PLUGIN_PRODUCTID "Build with libdnf5 productid plugin" ON)
 option(WITH_PLUGIN_RHSM "Build with libdnf5 rhsm plugin" ON)
+option(WITH_PLUGIN_RELEASE "Build with dnf5 release plugin" ON)
 option(WITH_TESTS "Build with unit tests" ON)
 
 # C++ standard
@@ -46,3 +47,6 @@ enable_testing()
 # libdnf5 plugins
 add_subdirectory("productid")
 add_subdirectory("rhsm")
+
+# dnf5 plugins
+add_subdirectory("release")
