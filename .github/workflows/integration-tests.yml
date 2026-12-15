@@ -182,15 +182,15 @@ jobs:
       - name: "Wait for candlepin to be ready"
         run: |
           for i in $(seq 1 12); do
-            if curl -sfk https://candlepin:8443/candlepin/status > /dev/null 2>&1; then
+            if curl -sfk --connect-timeout 5 --max-time 10 https://candlepin:8443/candlepin/status > /dev/null 2>&1; then
               echo "Candlepin is ready"
-              curl -sk https://candlepin:8443/candlepin/status
+              curl -sk --connect-timeout 5 --max-time 10 https://candlepin:8443/candlepin/status
               exit 0
             fi
             echo "Waiting for candlepin... attempt $i/12"
             sleep 5
           done
-          curl -vk https://candlepin:8443/candlepin/status
+          curl -vk --connect-timeout 5 --max-time 10 https://candlepin:8443/candlepin/status
           echo "---- candlepin-proxy logs ----"; docker logs candlepin-proxy 2>&1 | tail -30 || true
           echo "---- candlepin-app logs ----";   docker logs "$(docker ps -q --filter ancestor=ghcr.io/candlepin/candlepin-app:latest | head -n1)" 2>&1 | tail -30 || true
           echo "ERROR: Candlepin failed to start within timeout"
@@ -201,7 +201,7 @@ jobs:
           # An invalid consumer UUID is rejected by profile-consumer itself with
           # 400; 502 means the proxy cannot reach profile-consumer yet.
           for i in $(seq 1 12); do
-            code=$(curl -sk -o /dev/null -w '%{http_code}' -X PUT \
+            code=$(curl -sk --connect-timeout 5 --max-time 10 -o /dev/null -w '%{http_code}' -X PUT \
               -H 'Content-Type: application/json' -d '[]' \
               https://candlepin:8443/candlepin/consumers/not-a-uuid/profiles || true)
             if [ "$code" = "400" ]; then
