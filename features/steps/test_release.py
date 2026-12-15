@@ -167,12 +167,26 @@ def step_impl(context: behave.runner.Context):
     response.raise_for_status()
 
 
+def parse_json_stdout(context: behave.runner.Context):
+    """
+    Parse the JSON document printed by the release plugin from stdout.
+
+    The libdnf5 rhsm plugin prints an informational message to stdout
+    ("This system has release set to ...") before the command output whenever
+    the releasever variable is set. The plugin's JSON document is therefore
+    the last non-empty line of stdout.
+    """
+    lines = [line for line in context.cmd_stdout.splitlines() if line.strip()]
+    assert lines, "No output on stdout"
+    return json.loads(lines[-1])
+
+
 @then("command stdout is valid JSON with null current release")
 def step_stdout_json_null_release(context: behave.runner.Context):
     """
     Assert that the command output is JSON with a null current release.
     """
-    data = json.loads(context.cmd_stdout)
+    data = parse_json_stdout(context)
     assert data == {"current_release": None}, \
         f"Expected {{'current_release': None}}, got: {context.cmd_stdout}"
 
@@ -182,6 +196,6 @@ def step_stdout_json_release(context: behave.runner.Context, release: str):
     """
     Assert that the command output is JSON with the given current release.
     """
-    data = json.loads(context.cmd_stdout)
+    data = parse_json_stdout(context)
     assert data == {"current_release": release}, \
         f"Expected {{'current_release': '{release}'}}, got: {context.cmd_stdout}"

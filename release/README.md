@@ -26,7 +26,9 @@ $ dnf release --json
 * `--show` — show the current release (this is also the default action of the
   command, the option only makes it explicit)
 * `--json` — print the current release as a JSON document instead of a human
-  readable text
+  readable text. The JSON document is the last line of stdout: other plugins
+  (for example the libdnf5 `rhsm` plugin, which prints "This system has
+  release set to ...") may print informational messages to stdout before it
 
 ## How it works
 
