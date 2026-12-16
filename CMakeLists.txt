@@ -43,21 +43,6 @@ if(WITH_PLUGIN_RELEASE)
         find_path(DNF5_INCLUDE_DIR
                 NAMES dnf5/context.hpp dnf5/iplugin.hpp
                 PATHS /usr/include /usr/local/include
-                NO_DEFAULT_PATH
-        )
-    endif()
-    if(NOT DNF5_INCLUDE_DIR)
-        find_path(DNF5_INCLUDE_DIR
-                NAMES dnf5/context.hpp
-                PATHS /usr/include
-        )
-    endif()
-    # Fallback for development/test environment where headers were extracted to /tmp
-    if(NOT DNF5_INCLUDE_DIR)
-        find_path(DNF5_INCLUDE_DIR
-                NAMES dnf5/context.hpp
-                PATHS /tmp/extracted/usr/include
-                NO_DEFAULT_PATH
         )
     endif()
 
