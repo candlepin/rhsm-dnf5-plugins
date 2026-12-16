@@ -137,7 +137,7 @@ def start_rhc_daemon():
     with open(RHC_SERVER_LOG_FILE, "a") as log_file:
         # start_new_session=True detaches the daemon from this process, so it
         # keeps running after the scenario (and the test process) ends.
-        subprocess.Popen(
+        daemon = subprocess.Popen(
             [RHC_SERVER_BIN],
             stdout=log_file,
             stderr=log_file,
@@ -150,6 +150,24 @@ def start_rhc_daemon():
             return
         time.sleep(0.1)
 
+    # Do not leave a broken daemon behind: it holds the PID lock and would
+    # make any instance started by a later scenario exit at startup.
+    daemon.terminate()
+    try:
+        daemon.wait(timeout=RHC_SERVER_STOP_TIMEOUT_SECONDS)
+    except subprocess.TimeoutExpired:
+        daemon.kill()
+        daemon.wait()
+
+    # Remove any files the daemon still managed to create despite the
+    # timeout: a stale socket file would make a later scenario think the
+    # daemon is running and skip starting a fresh instance.
+    for stale_file in (VARLINK_SOCKET, RHC_SERVER_PID_FILE):
+        try:
+            os.remove(stale_file)
+        except FileNotFoundError:
+            pass
+
     raise AssertionError(
         f"rhc daemon did not create its Varlink socket {VARLINK_SOCKET} "
         f"within {RHC_SERVER_SOCKET_TIMEOUT_SECONDS} seconds"
@@ -159,7 +177,10 @@ def start_rhc_daemon():
 def stop_rhc_daemon():
     """
     Stop the rhc daemon (rhc-server) and remove its stale socket and PID
-    file, so that plugins cannot connect to it anymore.
+    file, so that plugins cannot connect to it anymore. This is meant for
+    CI containers where the daemon is started by the test suite itself; on
+    a real host the daemon runs under systemd and should not be stopped
+    this way.
     """
     pid = _rhc_server_pid()
     if _rhc_daemon_alive(pid):
