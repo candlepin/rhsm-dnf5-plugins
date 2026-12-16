@@ -46,11 +46,20 @@ long get_current_release_reply_callback(
         return true;
     }
 
-    // The reply is (release: ?string). A null or missing "release" means that
-    // no release is set; anything else is the release string itself.
+    // The reply is (release: ?string). A JSON null "release" means that no
+    // release is set; a *missing* field is a protocol violation.
     const char *release = nullptr;
-    if (varlink_object_get_string(parameters, "release", &release) >= 0 && release != nullptr) {
-        reply->release = std::string(release);
+    const long res = varlink_object_get_string(parameters, "release", &release);
+    if (res >= 0) {
+        if (release != nullptr) {
+            reply->release = std::string(release);
+        }
+    } else if (res == -VARLINK_ERROR_INVALID_TYPE) {
+        // JSON null: no release is set.
+        reply->release = std::nullopt;
+    } else {
+        reply->error = std::format(
+                "Unexpected reply: the 'release' field is missing ({})", varlink_error_string(-res));
     }
 
     return true;
@@ -79,7 +88,12 @@ void wait_for_reply(VarlinkConnection *connection, int varlink_fd, GetCurrentRel
 
         pollfd fds = {};
         fds.fd = varlink_fd;
-        fds.events = POLLIN;
+        // Ask libvarlink which events it wants: POLLIN to receive the reply,
+        // and POLLOUT only while a partial write still needs to be flushed.
+        // The EPOLL* flag values libvarlink returns match the POLL* values
+        // on Linux, so they can be used interchangeably.
+        const uint32_t varlink_events = varlink_connection_get_events(connection);
+        fds.events = static_cast<short>(varlink_events & (POLLIN | POLLOUT));
 
         const int poll_res = poll(&fds, 1, wait_timeout_ms);
         if (poll_res < 0) {
@@ -97,21 +111,28 @@ void wait_for_reply(VarlinkConnection *connection, int varlink_fd, GetCurrentRel
             continue;
         }
 
-        // A hangup or error on the socket means the peer disconnected (or the
-        // connection broke) before the reply arrived. Fail promptly instead
-        // of spinning on the still-ready socket until the deadline.
-        if (fds.revents & (POLLHUP | POLLERR)) {
-            throw std::runtime_error("Varlink connection closed before the reply was received");
-        }
-
-        // Ready to read: tell libvarlink to parse the buffer stream and
-        // route the reply to get_current_release_reply_callback().
-        if (fds.revents & POLLIN) {
-            if (const long ret = varlink_connection_process_events(connection, static_cast<uint32_t>(fds.revents));
+        // Ready to read or write: tell libvarlink to parse the buffer
+        // stream and route the reply to get_current_release_reply_callback().
+        // This is done *before* checking POLLHUP below: a peer that closes
+        // the connection right after sending the reply sets
+        // POLLIN|POLLHUP together, and the buffered reply must win.
+        if (fds.revents & (POLLIN | POLLOUT)) {
+            if (const long ret = varlink_connection_process_events(
+                        connection, static_cast<uint32_t>(fds.revents));
                     ret < 0) {
                 throw std::runtime_error(std::format(
                         "Error processing Varlink wire frame data: {}", varlink_error_string(-ret)));
             }
+            if (reply.finished) {
+                return;
+            }
+        }
+
+        // A hangup or error on the socket means the peer disconnected (or
+        // the connection broke) before the reply arrived. Fail promptly
+        // instead of spinning on the still-ready socket until the deadline.
+        if (fds.revents & (POLLHUP | POLLERR)) {
+            throw std::runtime_error("Varlink connection closed before the reply was received");
         }
     }
 }
