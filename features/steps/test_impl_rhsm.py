@@ -6,10 +6,12 @@ import shutil
 
 from common import run_in_context
 
-ENTITLEMENT_CERT_DIR = "/etc/pki/entitlement/"
-RELEASEVER_FILE = "/etc/dnf/vars/releasever"
-RHSM_HOST_CONFIG_DIR = "/etc/rhsm-host"
-ENTITLEMENT_HOST_CERT_DIR = "/etc/pki/entitlement-host"
+from constants import (
+    ENTITLEMENT_CERT_DIR,
+    RELEASEVER_FILE,
+    RHSM_HOST_CONFIG_DIR,
+    ENTITLEMENT_HOST_CERT_DIR
+)
 
 
 @given("system is not registered")
