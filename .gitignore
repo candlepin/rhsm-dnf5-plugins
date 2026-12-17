@@ -42,3 +42,7 @@
 
 # debug information files
 *.dwo
+
+# Behave pycache files
+features/__pycache__/
+features/steps/__pycache__/
