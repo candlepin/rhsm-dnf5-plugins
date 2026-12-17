@@ -17,6 +17,13 @@ Feature: Management of productid certificate by libdnf5 plugin productid
     Given repositories are enabled
       | repo_id                     |
       | never-enabled-content-37060 |
+    # TODO: Disabling these repositories is temporary fix. Packages should be more unique.
+    #       Packages available in more repositories should be marked more explicitly
+    #       e.g. the name should begin with "shared-*"
+    Given repositories are disabled
+      | repo_id                              |
+      | awesome-fedora-release-content-38094 |
+      | fedora-release-content-38093         |
     When rpms are installed from RPM repository
       | rpm_name   |
       | slow-eagle |
@@ -54,6 +61,13 @@ Feature: Management of productid certificate by libdnf5 plugin productid
       | repo_id                     |
       | never-enabled-content-37060 |
       | awesomeos-100000000000002   |
+    # TODO: Disabling these repositories is temporary fix. Packages should be more unique.
+    #       Packages available in more repositories should be marked more explicitly
+    #       e.g. the name should begin with "shared-*"
+    Given repositories are disabled
+      | repo_id                              |
+      | awesome-fedora-release-content-38094 |
+      | fedora-release-content-38093         |
     When rpms are installed from RPM repository
       | rpm_name       |
       | slow-eagle     |

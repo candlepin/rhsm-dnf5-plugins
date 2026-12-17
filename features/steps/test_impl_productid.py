@@ -35,6 +35,18 @@ def step_impl(context):
         run_in_context(context, cmd, can_fail=False)
 
 
+@given("repositories are disabled")
+def step_impl(context):
+    """
+    Disable repositories for the system.
+    :param context: behave context
+    :return: None
+    """
+    for row in context.table:
+        cmd = f"dnf5 config-manager setopt {row['repo_id']}.enabled=0"
+        run_in_context(context, cmd, can_fail=False)
+
+
 @when('rpms are installed from RPM repository')
 def step_impl(context):
     """
