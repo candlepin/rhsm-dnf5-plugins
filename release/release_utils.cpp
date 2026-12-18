@@ -46,16 +46,20 @@ long get_current_release_reply_callback(
         return true;
     }
 
-    // The reply is (release: ?string). A JSON null "release" means that no
-    // release is set; a *missing* field is a protocol violation.
+    // The reply is (release: ?string). A null or missing "release" means
+    // that no release is set; anything else is the release string itself.
+    // Be tolerant of a missing field: some rhc-server versions (e.g. 0.3.19
+    // used in CI) omit the field instead of serializing JSON null.
     const char *release = nullptr;
     const long res = varlink_object_get_string(parameters, "release", &release);
     if (res >= 0) {
         if (release != nullptr) {
             reply->release = std::string(release);
+        } else {
+            reply->release = std::nullopt;
         }
-    } else if (res == -VARLINK_ERROR_INVALID_TYPE) {
-        // JSON null: no release is set.
+    } else if (res == -VARLINK_ERROR_INVALID_TYPE || res == -VARLINK_ERROR_UNKNOWN_FIELD) {
+        // JSON null or missing field: no release is set.
         reply->release = std::nullopt;
     } else {
         reply->error = std::format(
