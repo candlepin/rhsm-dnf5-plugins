@@ -17,7 +17,9 @@ set_target_properties(rhsm PROPERTIES PREFIX "")
 target_link_libraries(rhsm PUBLIC dnf5 PkgConfig::OPENSSL PkgConfig::LIBVARLINK PkgConfig::UUID stdc++exp)
 
 # install the plugin into the common libdnf5-plugins location
-install(TARGETS rhsm LIBRARY DESTINATION "${CMAKE_INSTALL_FULL_LIBDIR}/libdnf5/plugins/")
+# Use RHSM_LIBDIR (from libdnf5.pc) so the path stays correct across the
+# Fedora Rawhide /usr/lib64 -> /usr/lib merge.
+install(TARGETS rhsm LIBRARY DESTINATION "${RHSM_LIBDIR}/libdnf5/plugins/")
 install(FILES "rhsm.conf" DESTINATION "${CMAKE_INSTALL_FULL_SYSCONFDIR}/dnf/libdnf5-plugins")
 
 # When unit tests are enabled,

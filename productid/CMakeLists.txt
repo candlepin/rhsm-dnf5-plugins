@@ -20,7 +20,9 @@ set_target_properties(productid PROPERTIES PREFIX "")
 target_link_libraries(productid PUBLIC dnf5 jsoncpp PkgConfig::OPENSSL)
 
 # install the plugin into the common libdnf5-plugins location
-install(TARGETS productid LIBRARY DESTINATION "${CMAKE_INSTALL_FULL_LIBDIR}/libdnf5/plugins/")
+# Use RHSM_LIBDIR (from libdnf5.pc) so the path stays correct across the
+# Fedora Rawhide /usr/lib64 -> /usr/lib merge.
+install(TARGETS productid LIBRARY DESTINATION "${RHSM_LIBDIR}/libdnf5/plugins/")
 install(FILES "productid.conf" DESTINATION "${CMAKE_INSTALL_FULL_SYSCONFDIR}/dnf/libdnf5-plugins")
 
 # When unit tests are enabled,
