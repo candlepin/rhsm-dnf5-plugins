@@ -5,7 +5,8 @@ This repository contains the following plugins:
 
 * [x] `productid` (libdnf5 plugin) more information in [./productid/README.md](./productid/README.md)
 * [x] `rhsm` (libdnf5 plugin) more information in [./rhsm/README.md](./rhsm/README.md)
-* [ ] `release` (dnf5 plugin) TODO
+* [x] `release` (dnf5 plugin) shows the release this system is currently locked to via `dnf release` (options: `--show`, `--json`)
+* [ ] `upload-profile` (dnf5 plugin) TODO (work in progress: see PR #37)
 * [ ] `reporefresh` (dnf5 plugin) TODO
 
 Requirements

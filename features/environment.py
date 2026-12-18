@@ -10,6 +10,7 @@ import tempfile
 from behave.fixture import use_fixture, use_fixture_by_tag
 
 from fixtures import configure_rhsm_plugin_option, fixture_registry
+from steps.common import start_rhc_daemon
 from steps.constants import (
     ENTITLEMENT_CERT_DIR,
     ENTITLEMENT_BACKUP_DIR_PREFIX,
@@ -112,6 +113,13 @@ def after_scenario(context, scenario) -> None:
             if os.path.isdir(dirpath):
                 shutil.rmtree(dirpath, ignore_errors=True)
         context._container_mode_active = False
+
+    # A scenario may have stopped the rhc daemon on purpose (e.g. to test the
+    # error handling of a dnf5 command plugin). Restart it, so that the
+    # following scenarios can rely on it.
+    if getattr(context, "_rhc_daemon_stopped", False):
+        start_rhc_daemon()
+        context._rhc_daemon_stopped = False
 
 
 def before_step(context, step) -> None:

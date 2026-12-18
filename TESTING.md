@@ -51,4 +51,11 @@ with the following command:
 $ sudo behave
 ```
 
+The integration tests of the dnf5 command plugins (e.g. `release`) talk to the `rhc` daemon
+(`rhc-server`) over its Varlink socket `/run/rhc/com.redhat.rhc`. The test suite starts and stops the
+daemon itself (`features/steps/common.py`): it launches `/usr/libexec/rhc/rhc-server`, waits for the
+socket to appear, and stops the daemon through its PID file (`/run/rhc/rhc-server.pid`). This means
+the `rhc` RPM has to be installed on the tested system as well. Scenarios that exercise the "daemon
+not running" error path stop the daemon and the next scenario starts it again.
+
 More information about our integration tests could be found in `./features/README.md` file.

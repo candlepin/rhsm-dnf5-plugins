@@ -86,6 +86,33 @@ def step_impl(context):
     run_in_context(context, "dnf5 repolist", can_fail=True)
 
 
+@when('dnf5 command "{command}" is run')
+def step_impl(context, command):
+    """
+    Run an arbitrary dnf5 command, e.g. a command provided by a dnf5 command
+    plugin like "release" or "upload-profile".
+    :param context: behave context
+    :param command: the dnf5 command including its arguments
+    :return: None
+    """
+    run_in_context(context, f"dnf5 {command}", can_fail=True)
+
+
+@then("command exit code is {exit_code:d}")
+def step_impl(context, exit_code):
+    """
+    Assert that the command run in the previous step exited with the given
+    exit code.
+    :param context: behave context
+    :param exit_code: expected exit code
+    :return: None
+    """
+    assert context.cmd_exitcode == exit_code, (
+        f"Expected exit code {exit_code}, but got: {context.cmd_exitcode}\n"
+        f"stdout: {context.cmd_stdout}\nstderr: {context.cmd_stderr}"
+    )
+
+
 @then('command stdout contains "{text}"')
 def step_impl(context, text):
     """
