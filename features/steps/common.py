@@ -166,6 +166,7 @@ def start_rhc_daemon():
         try:
             os.remove(stale_file)
         except FileNotFoundError:
+            # Another cleanup path may already have removed this file.
             pass
 
     raise AssertionError(
